@@ -20,27 +20,28 @@ def _normalize_db_url(url: str) -> str:
     """
     Normalizes PostgreSQL connection URLs:
     1. Replaces legacy 'postgres://' with 'postgresql://'
-    2. Safely URL-encodes passwords containing unencoded special characters (like '@')
-       that break standard URI parsing without exposing credentials.
+    2. Percent-encodes the user and password safely, so a password that contains
+       '@', ':', '/', '?', '#', '%' or a space still forms a valid URI.
+       A value that is already percent-encoded is decoded first and encoded once,
+       so '%40' stays '%40' and never becomes '%2540'.
     """
     if not url:
         return ""
     if url.startswith("postgres://"):
         url = url.replace("postgres://", "postgresql://", 1)
-
-    # Handle passwords containing unencoded '@' characters (e.g., postgresql://user:p@ss@host:5432/db)
-    if url.count("@") > 1 and "://" in url:
-        try:
-            prefix, host_part = url.rsplit("@", 1)
-            scheme, user_pass = prefix.split("://", 1)
-            if ":" in user_pass:
-                user, password = user_pass.split(":", 1)
-                # quote_plus encodes special characters like '@' -> '%40'
-                encoded_password = urllib.parse.quote_plus(password)
-                url = f"{scheme}://{user}:{encoded_password}@{host_part}"
-        except Exception:
-            pass
-    return url
+    if "://" not in url or "@" not in url:
+        return url
+    try:
+        scheme, rest = url.split("://", 1)
+        userinfo, hostpath = rest.rsplit("@", 1)
+        if ":" not in userinfo:
+            return url
+        user, password = userinfo.split(":", 1)
+        user_enc = urllib.parse.quote(urllib.parse.unquote(user), safe="")
+        pass_enc = urllib.parse.quote(urllib.parse.unquote(password), safe="")
+        return f"{scheme}://{user_enc}:{pass_enc}@{hostpath}"
+    except Exception:
+        return url
 
 
 raw_db_url = os.getenv("DATABASE_URL", "").strip()
@@ -148,7 +149,7 @@ def check_db_connection() -> dict:
         return {
             "status": "not_configured",
             "reason": "engine_init_failed",
-            "message": "DATABASE_URL is set but the SQLAlchemy engine could not be created. Check the password for characters that need percent-encoding (percent, slash, question mark, hash, colon).",
+            "message": "DATABASE_URL is set but the SQLAlchemy engine could not be created. Check the host, port and password characters in the connection URI.",
         }
     try:
         with engine.connect() as connection:
