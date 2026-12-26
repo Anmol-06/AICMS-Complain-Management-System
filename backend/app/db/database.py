@@ -119,21 +119,36 @@ def check_db_connection() -> dict:
     if not raw_db_url:
         return {
             "status": "not_configured",
+            "reason": "missing",
             "message": "DATABASE_URL is missing in backend/.env",
         }
     if raw_db_url.startswith("https://") or raw_db_url.startswith("http://"):
         return {
             "status": "not_configured",
+            "reason": "url_is_http",
             "message": (
                 "DATABASE_URL is set to an HTTP/HTTPS URL (likely Supabase Project API URL). "
                 "PostgreSQL requires a database connection URI starting with 'postgresql://' "
                 "(Found in Supabase: Project Settings -> Database -> Connection String -> URI)."
             ),
         }
-    if not is_valid_postgres_scheme or is_placeholder or engine is None:
+    if not is_valid_postgres_scheme:
         return {
             "status": "not_configured",
-            "message": "DATABASE_URL is not configured or is using placeholder values in backend/.env",
+            "reason": "scheme_not_postgresql",
+            "message": "DATABASE_URL is set but does not start with postgresql://. Use the Postgres connection URI, not an https:// project URL.",
+        }
+    if is_placeholder:
+        return {
+            "status": "not_configured",
+            "reason": "placeholder_value",
+            "message": "DATABASE_URL still holds the example placeholder value.",
+        }
+    if engine is None:
+        return {
+            "status": "not_configured",
+            "reason": "engine_init_failed",
+            "message": "DATABASE_URL is set but the SQLAlchemy engine could not be created. Check the password for characters that need percent-encoding (percent, slash, question mark, hash, colon).",
         }
     try:
         with engine.connect() as connection:
