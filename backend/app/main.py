@@ -1,6 +1,6 @@
 import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
@@ -57,6 +57,13 @@ def read_root():
         "unit": "Unit 5: Groq + LangGraph AI Complaint Intake",
         "docs_url": "/docs",
     }
+
+
+@app.head("/", include_in_schema=False)
+@app.head("/api/health", include_in_schema=False)
+def head_ping() -> Response:
+    """Answer HEAD pings (uptime monitors) with an empty 200."""
+    return Response(status_code=status.HTTP_200_OK)
 
 
 @app.get("/api/health")
