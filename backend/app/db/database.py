@@ -59,6 +59,7 @@ is_placeholder = (
     or raw_db_url == "postgresql://postgres:postgres@localhost:5432/aivoa_complaints"
 )
 
+ENGINE_ERROR_TYPE = None
 DATABASE_URL = None if is_placeholder else raw_db_url
 
 engine = None
@@ -74,8 +75,12 @@ if DATABASE_URL:
             pool_recycle=300,   # Recycle connections after 5 minutes to prevent stale pooler disconnects
         )
         SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-    except Exception:
-        # If engine creation fails, keep engine as None so app doesn't crash on import
+    except Exception as exc:
+        # If engine creation fails, keep engine as None so app doesn't crash on import.
+        # Record only the exception class name (never the URL or the message, which may contain credentials).
+        ENGINE_ERROR_TYPE = type(exc).__name__
+        if isinstance(exc, ModuleNotFoundError):
+            ENGINE_ERROR_TYPE = f"{ENGINE_ERROR_TYPE}: {exc.name}"
         engine = None
         SessionLocal = None
 
@@ -149,6 +154,7 @@ def check_db_connection() -> dict:
         return {
             "status": "not_configured",
             "reason": "engine_init_failed",
+            "error_type": ENGINE_ERROR_TYPE,
             "message": "DATABASE_URL is set but the SQLAlchemy engine could not be created. Check the host, port and password characters in the connection URI.",
         }
     try:
