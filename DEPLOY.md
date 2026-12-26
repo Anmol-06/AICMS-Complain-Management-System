@@ -24,25 +24,25 @@ AICMS needs three things in production: the FastAPI backend, a PostgreSQL databa
 
 ## 3. Confirm the URLs
 
-If the names are free, Render assigns:
+The live services are:
 
-- Frontend demo: https://aicms-frontend.onrender.com
-- Backend health: https://aicms-backend.onrender.com/api/health
+- Frontend demo: https://aicms-frontend-d9ww.onrender.com
+- Backend health: https://aicms-backend-yq6x.onrender.com/api/health
 
-If a name was taken, Render appends a suffix. Then set the real frontend URL in the backend env var `CORS_ORIGINS`, and the real backend URL in the frontend env var `VITE_API_BASE_URL`, and redeploy both.
+`render.yaml` now carries these two URLs in `CORS_ORIGINS` and `VITE_API_BASE_URL`. After the first Blueprint run those two env vars had the guessed hostnames, so the frontend called a host that does not exist and the backend refused the real origin. Syncing the Blueprint, or editing the two env vars and redeploying, corrects both.
 
 ## 4. Keep it awake with UptimeRobot
 
 1. Create a free account at https://uptimerobot.com.
 2. Add New Monitor -> HTTP(S).
-3. Friendly name: AICMS backend. URL: `https://aicms-backend.onrender.com/api/health`. Monitoring interval: 5 minutes. Save.
+3. Friendly name: AICMS backend. URL: `https://aicms-backend-yq6x.onrender.com/api/health`. Monitoring interval: 5 minutes. Save.
 4. Leave alerts off or set them to your email. The 5-minute ping is shorter than Render's 15-minute sleep window, so the backend stays warm and the demo opens at once.
 
 Ping the backend, not the frontend: static sites never sleep, and it is the backend that wakes slowly.
 
 ## 5. Check before sharing the link
 
-1. `https://aicms-backend.onrender.com/api/health` should show `"status": "ok"`, `"database": {"status": "connected"}`, `"ai_service": {"status": "configured", "provider": "Groq", "orchestrator": "LangGraph"}`.
+1. `https://aicms-backend-yq6x.onrender.com/api/health` should show `"status": "ok"`, `"database": {"status": "connected"}`, `"ai_service": {"status": "configured", "provider": "Groq", "orchestrator": "LangGraph"}`.
 2. Open the frontend in a private window, paste a complaint into the AI panel, run extraction, approve the fields, confirm the complaint saves.
 3. The database starts empty; the complaint list fills as the demo is used.
 
