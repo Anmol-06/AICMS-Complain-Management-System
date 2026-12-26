@@ -28,7 +28,7 @@ services:
       - key: GROQ_MODEL
         value: openai/gpt-oss-120b
       - key: CORS_ORIGINS
-        value: https://aicms-frontend.onrender.com
+        value: https://aicms-frontend-d9ww.onrender.com
 
   - type: web
     name: aicms-frontend
@@ -38,7 +38,7 @@ services:
     staticPublishPath: dist
     envVars:
       - key: VITE_API_BASE_URL
-        value: https://aicms-backend.onrender.com
+        value: https://aicms-backend-yq6x.onrender.com
     routes:
       - type: rewrite
         source: /*
